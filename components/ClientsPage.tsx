@@ -50,7 +50,13 @@ const ClientForm: React.FC<{ client: Partial<Client> | null; onSave: (client: Cl
 }
 
 const ClientDetailModal: React.FC<{ client: Client; appointments: Appointment[]; onClose: () => void; }> = ({ client, appointments, onClose }) => {
-    const clientAppointments = appointments.filter(a => a.clientId === client.id).sort((a,b) => b.date.getTime() - a.date.getTime());
+    // FIX: Convert date strings from localStorage to Date objects for safe sorting.
+    const clientAppointments = appointments.filter(a => a.clientId === client.id).sort((a, b) => {
+        // FIX: Explicitly get time values to ensure numeric subtraction for sorting.
+        const timeB = new Date(b.date).getTime();
+        const timeA = new Date(a.date).getTime();
+        return timeB - timeA;
+    });
 
     return (
         <Modal isOpen={!!client} onClose={onClose} title={client.name}>
@@ -69,7 +75,7 @@ const ClientDetailModal: React.FC<{ client: Client; appointments: Appointment[];
                         {clientAppointments.length > 0 ? clientAppointments.map(app => (
                             <div key={app.id} className="p-2 bg-black/5 dark:bg-white/5 rounded-md text-sm">
                                 <p className="font-semibold">{app.serviceName}</p>
-                                <p className="text-xs text-gray-500 dark:text-gray-400">{app.date.toLocaleString()}</p>
+                                <p className="text-xs text-gray-500 dark:text-gray-400">{new Date(app.date).toLocaleString()}</p>
                             </div>
                         )) : <p className="text-sm text-gray-500 dark:text-gray-400">No appointments yet.</p>}
                     </div>

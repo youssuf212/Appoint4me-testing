@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import GlassCard from './common/GlassCard';
 import { MOCK_STAFF, MOCK_SERVICES } from '../constants';
 import type { WorkingHours } from '../App';
+import type { BusinessProfile } from '../types';
 import { useToast } from '../contexts/ToastContext';
 
 
@@ -29,21 +30,24 @@ const BookingPagePreview: React.FC<{ businessName: string }> = ({ businessName }
 
 interface SettingsPageProps {
     workingHours: WorkingHours;
-    setWorkingHours: (hours: WorkingHours) => void;
+    setWorkingHours: React.Dispatch<React.SetStateAction<WorkingHours>>;
+    businessProfile: BusinessProfile;
+    setBusinessProfile: React.Dispatch<React.SetStateAction<BusinessProfile>>;
 }
 
-const SettingsPage: React.FC<SettingsPageProps> = ({ workingHours, setWorkingHours }) => {
-    const [businessName, setBusinessName] = useState("My Awesome Business");
-    const [phone, setPhone] = useState("555-123-4567");
-    const [address, setAddress] = useState("123 Main St, Anytown, USA");
+const SettingsPage: React.FC<SettingsPageProps> = ({ workingHours, setWorkingHours, businessProfile, setBusinessProfile }) => {
+    const [profileData, setProfileData] = useState(businessProfile);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const { addToast } = useToast();
-    const bookingLink = `https://appoint4.me/${businessName.toLowerCase().replace(/\s/g, '-')}`;
+    
+    const bookingLink = `${window.location.origin}/${profileData.slug}`;
 
     const validate = () => {
         const newErrors: Record<string, string> = {};
-        if (!businessName) newErrors.businessName = "Business name is required.";
-        if (!phone) newErrors.phone = "Phone number is required.";
+        if (!profileData.name) newErrors.businessName = "Business name is required.";
+        if (!profileData.phone) newErrors.phone = "Phone number is required.";
+        if (!profileData.slug) newErrors.slug = "Business URL slug is required.";
+        if (/\s/.test(profileData.slug)) newErrors.slug = "Slug cannot contain spaces.";
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     }
@@ -51,31 +55,42 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ workingHours, setWorkingHou
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if(validate()) {
+            setBusinessProfile(profileData);
             addToast("Settings saved successfully!", "success");
         }
     }
 
-    // FIX: Replaced with a type-safe implementation to prevent incorrect type inference.
+    const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        if (name === 'slug') {
+            setProfileData({ ...profileData, [name]: value.toLowerCase().replace(/\s/g, '-') });
+        } else {
+            setProfileData({ ...profileData, [name]: value });
+        }
+    }
+
     const handleWorkingHoursChange = (day: string, field: 'open' | 'close' | 'enabled', value: string | boolean) => {
         setWorkingHours(currentHours => {
-            const dayHours = currentHours[day];
-            if (!dayHours) {
+            const daySchedule = currentHours[day];
+            if (!daySchedule) return currentHours;
+
+            const newHours = { ...currentHours };
+            const updatedDaySchedule = { ...daySchedule };
+
+            if (field === 'enabled' && typeof value === 'boolean') {
+                updatedDaySchedule.enabled = value;
+            } else if (field === 'open' && typeof value === 'string') {
+                updatedDaySchedule.open = value;
+            } else if (field === 'close' && typeof value === 'string') {
+                updatedDaySchedule.close = value;
+            } else {
                 return currentHours;
             }
 
-            const updatedDayHours = { ...dayHours };
-            if (field === 'enabled') {
-                updatedDayHours.enabled = value as boolean;
-            } else if (field === 'open' || field === 'close') {
-                updatedDayHours[field] = value as string;
-            }
-            
-            return {
-                ...currentHours,
-                [day]: updatedDayHours
-            };
+            newHours[day] = updatedDaySchedule;
+            return newHours;
         });
-    }
+    };
 
   return (
     <div className="space-y-8">
@@ -90,18 +105,26 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ workingHours, setWorkingHou
                 <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Business Profile</h2>
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                        <label htmlFor="businessName" className="block text-sm font-medium text-gray-600 dark:text-gray-300">Business Name</label>
-                        <input type="text" name="businessName" id="businessName" value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="mt-1 block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                        <label htmlFor="name" className="block text-sm font-medium text-gray-600 dark:text-gray-300">Business Name</label>
+                        <input type="text" name="name" id="name" value={profileData.name} onChange={handleProfileChange} className="mt-1 block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
                         {errors.businessName && <p className="text-red-500 text-xs mt-1">{errors.businessName}</p>}
+                    </div>
+                     <div>
+                        <label htmlFor="slug" className="block text-sm font-medium text-gray-600 dark:text-gray-300">Business URL Slug</label>
+                        <div className="mt-1 flex rounded-md shadow-sm">
+                            <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-black/20 dark:border-white/20 bg-black/5 dark:bg-white/5 text-gray-500 sm:text-sm">{window.location.origin}/</span>
+                            <input type="text" name="slug" id="slug" value={profileData.slug} onChange={handleProfileChange} className="flex-1 block w-full min-w-0 rounded-none rounded-r-md bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                        </div>
+                        {errors.slug && <p className="text-red-500 text-xs mt-1">{errors.slug}</p>}
                     </div>
                     <div>
                         <label htmlFor="phone" className="block text-sm font-medium text-gray-600 dark:text-gray-300">Phone Number</label>
-                        <input type="text" name="phone" id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} className="mt-1 block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                        <input type="text" name="phone" id="phone" value={profileData.phone} onChange={handleProfileChange} className="mt-1 block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
                         {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
                     </div>
                     <div>
                         <label htmlFor="address" className="block text-sm font-medium text-gray-600 dark:text-gray-300">Address</label>
-                        <input type="text" name="address" id="address" value={address} onChange={(e) => setAddress(e.target.value)} className="mt-1 block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                        <input type="text" name="address" id="address" value={profileData.address} onChange={handleProfileChange} className="mt-1 block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
                     </div>
                     <div className="flex justify-end pt-2">
                         <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">Save Changes</button>
@@ -142,7 +165,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ workingHours, setWorkingHou
         <div className="space-y-8 lg:col-span-1">
             <GlassCard>
                 <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Booking Page Preview</h2>
-                <BookingPagePreview businessName={businessName} />
+                <BookingPagePreview businessName={profileData.name} />
             </GlassCard>
             <GlassCard className="flex flex-col items-center justify-center">
                 <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Your Booking Page QR Code</h2>
@@ -158,6 +181,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ workingHours, setWorkingHou
                     type="text" 
                     readOnly 
                     value={bookingLink}
+                    onClick={(e) => (e.target as HTMLInputElement).select()}
                     className="mt-4 w-full text-center bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md py-2 px-3 text-gray-600 dark:text-gray-300 text-sm"
                 />
             </GlassCard>

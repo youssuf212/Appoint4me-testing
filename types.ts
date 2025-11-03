@@ -71,3 +71,10 @@ export interface ToastMessage {
   message: string;
   type: 'success' | 'error' | 'info';
 }
+
+export interface BusinessProfile {
+  name: string;
+  phone: string;
+  address: string;
+  slug: string;
+}

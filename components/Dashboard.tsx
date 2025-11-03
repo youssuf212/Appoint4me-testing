@@ -123,7 +123,12 @@ const WeeklyCalendar: React.FC<{appointments: Appointment[], setAppointments: (a
                         <div className="text-sm text-gray-500 dark:text-gray-400 text-center mb-2">{day.getDate()}</div>
                         <div className="space-y-1 overflow-y-auto pr-1">
                             {/* FIX: app.date can be a string from localStorage, so convert to Date object for sorting */}
-                            {(appointmentsByDay[day.toDateString()] || []).sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()).map(app => (
+                            {(appointmentsByDay[day.toDateString()] || []).sort((a,b) => {
+                                // FIX: Explicitly get time values to ensure numeric subtraction for sorting, resolving potential type errors.
+                                const timeA = new Date(a.date).getTime();
+                                const timeB = new Date(b.date).getTime();
+                                return timeA - timeB;
+                            }).map(app => (
                                 <div 
                                     key={app.id}
                                     draggable="true"
@@ -208,8 +213,8 @@ const Dashboard: React.FC<{
   const { addToast } = useToast();
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
 
-  // FIX: a.date can be a string from localStorage, so convert to Date object for comparison
-  const upcomingAppointments = useMemo(() => appointments.filter(a => new Date(a.date) >= new Date()).length, [appointments]);
+  // FIX: Explicitly convert date strings from localStorage to Date objects and compare timestamps for safety.
+  const upcomingAppointments = useMemo(() => appointments.filter(a => new Date(a.date).getTime() >= new Date().getTime()).length, [appointments]);
   const newClientsThisMonth = useMemo(() => clients.filter(c => new Date(c.joinDate).getMonth() === new Date().getMonth()).length, [clients]);
   
   const mostPopularService = useMemo(() => {
