@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import GlassCard from './common/GlassCard';
-import { DollarSignIcon, MOCK_TRANSACTIONS } from '../constants';
+import { DollarSignIcon, ExportIcon, PaymentsIcon } from '../constants';
 import type { Transaction } from '../types';
+import { useToast } from '../contexts/ToastContext';
 
 const StatCard: React.FC<{ title: string; value: string; icon: React.ElementType }> = ({ title, value, icon: Icon }) => (
     <GlassCard>
@@ -42,13 +43,48 @@ const PayoutMethod: React.FC<{name: string, description: string, logo: string}> 
     </div>
 );
 
-const PaymentsPage: React.FC = () => {
+interface PaymentsPageProps {
+    transactions: Transaction[];
+}
+
+const PaymentsPage: React.FC<PaymentsPageProps> = ({ transactions }) => {
+    const [statusFilter, setStatusFilter] = useState<'All' | Transaction['status']>('All');
+    const { addToast } = useToast();
+
+    const filteredTransactions = useMemo(() => {
+        if (statusFilter === 'All') return transactions;
+        return transactions.filter(tx => tx.status === statusFilter);
+    }, [transactions, statusFilter]);
+
+    const handleExportCSV = () => {
+        const headers = ['id', 'clientName', 'amount', 'date', 'status'];
+        const csvContent = "data:text/csv;charset=utf-8," 
+            + headers.join(",") + "\n"
+            + filteredTransactions.map(tx => headers.map(header => `"${tx[header as keyof Transaction]}"`).join(",")).join("\n");
+        
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "transactions.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        addToast("Transaction data exported.", "info");
+    }
+
     return (
         <div className="space-y-8">
-            <div>
-                <h1 className="text-4xl font-bold text-gray-900 dark:text-white">Payments</h1>
-                <p className="text-gray-500 dark:text-gray-400 mt-1">Track your revenue and manage payouts.</p>
+             <div className="flex justify-between items-center gap-4 flex-wrap">
+                <div>
+                    <h1 className="text-4xl font-bold text-gray-900 dark:text-white">Payments</h1>
+                    <p className="text-gray-500 dark:text-gray-400 mt-1">Track your revenue and manage payouts.</p>
+                </div>
+                <button onClick={handleExportCSV} className="bg-white/10 hover:bg-white/20 text-gray-800 dark:text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300 flex items-center gap-2">
+                    <ExportIcon className="w-5 h-5"/>
+                    Export CSV
+                </button>
             </div>
+
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <StatCard title="Total Revenue" value="$12,850" icon={DollarSignIcon} />
@@ -59,9 +95,19 @@ const PaymentsPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div className="lg:col-span-2">
                     <GlassCard>
-                         <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Transaction History</h2>
+                         <div className="flex justify-between items-center mb-4 flex-wrap gap-4">
+                            <h2 className="text-xl font-bold text-gray-900 dark:text-white">Transaction History</h2>
+                            <div className="flex items-center gap-2 bg-black/5 dark:bg-white/5 p-1 rounded-lg">
+                                {(['All', 'Completed', 'Pending', 'Failed'] as const).map(status => (
+                                    <button key={status} onClick={() => setStatusFilter(status)} className={`px-3 py-1 text-sm font-semibold rounded-md transition-colors duration-200 ${statusFilter === status ? 'bg-white dark:bg-gray-700 shadow' : 'text-gray-500 hover:text-gray-800 dark:hover:text-white'}`}>
+                                        {status}
+                                    </button>
+                                ))}
+                            </div>
+                         </div>
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left">
+                           {filteredTransactions.length > 0 ? (
+                             <table className="w-full text-left">
                                 <thead>
                                     <tr className="border-b border-black/10 dark:border-white/10">
                                         <th className="p-4 text-sm font-semibold text-gray-500 dark:text-gray-400">Client</th>
@@ -71,7 +117,7 @@ const PaymentsPage: React.FC = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {MOCK_TRANSACTIONS.map(tx => (
+                                    {filteredTransactions.map(tx => (
                                         <tr key={tx.id} className="border-b border-black/5 dark:border-white/5 last:border-b-0">
                                             <td className="p-4 font-semibold text-gray-900 dark:text-white">{tx.clientName}</td>
                                             <td className="p-4 text-gray-600 dark:text-gray-300 font-bold">${tx.amount.toFixed(2)}</td>
@@ -81,6 +127,13 @@ const PaymentsPage: React.FC = () => {
                                     ))}
                                 </tbody>
                             </table>
+                           ) : (
+                               <div className="text-center py-16">
+                                    <PaymentsIcon className="w-16 h-16 text-gray-400 dark:text-gray-500 mx-auto mb-4" />
+                                    <h3 className="text-xl font-bold text-gray-900 dark:text-white">No Transactions Found</h3>
+                                    <p className="text-gray-500 dark:text-gray-400 mt-1">Transactions for the selected filter will appear here.</p>
+                                </div>
+                           )}
                         </div>
                     </GlassCard>
                 </div>

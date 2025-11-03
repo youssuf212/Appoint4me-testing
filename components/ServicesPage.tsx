@@ -1,9 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import GlassCard from './common/GlassCard';
 import Modal from './common/Modal';
-// FIX: Import `CheckIcon` from constants.
-import { MOCK_SERVICES, MOCK_CATEGORIES, TrashIcon, EditIcon, PlusIcon, CheckIcon } from '../constants';
+import { TrashIcon, EditIcon, PlusIcon, CheckIcon, ServicesIcon } from '../constants';
 import type { Service, Category } from '../types';
+import { useToast } from '../contexts/ToastContext';
 
 const ServiceItem: React.FC<{ service: Service; onSelect: (service: Service) => void; onDelete: (service: Service) => void; }> = ({ service, onSelect, onDelete }) => (
   <div className="p-4 bg-black/5 dark:bg-white/5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-all duration-200 group">
@@ -23,8 +23,9 @@ const ServiceItem: React.FC<{ service: Service; onSelect: (service: Service) => 
 );
 
 const ServiceForm: React.FC<{ service: Service | null; categories: Category[]; onSave: (service: Service) => void; onCancel: () => void; }> = ({ service, categories, onSave, onCancel }) => {
-    const [formData, setFormData] = useState<Partial<Service>>(service || { name: '', description: '', duration: 30, price: 50, categoryId: categories[0]?.id || '' });
+    const [formData, setFormData] = useState<Partial<Service>>(service || { name: '', description: '', duration: 30, price: 50, categoryId: categories[0]?.id || '', availableDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] });
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
     const validate = () => {
         const newErrors: Record<string, string> = {};
@@ -39,6 +40,14 @@ const ServiceForm: React.FC<{ service: Service | null; categories: Category[]; o
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: name === 'duration' || name === 'price' ? parseInt(value) || 0 : value }));
+    }
+
+    const handleDayChange = (day: string) => {
+        const currentDays = formData.availableDays || [];
+        const newDays = currentDays.includes(day)
+            ? currentDays.filter(d => d !== day)
+            : [...currentDays, day];
+        setFormData(prev => ({ ...prev, availableDays: newDays }));
     }
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -58,8 +67,18 @@ const ServiceForm: React.FC<{ service: Service | null; categories: Category[]; o
                     {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
                 </div>
                 <div>
-                    <label htmlFor="description" className="block text-sm font-medium text-gray-600 dark:text-gray-300">Description</label>
-                    <textarea name="description" id="description" value={formData.description} onChange={handleChange} rows={3} className="mt-1 block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                    <label className="block text-sm font-medium text-gray-600 dark:text-gray-300">Available Days</label>
+                    <div className="mt-2 grid grid-cols-4 sm:grid-cols-7 gap-2">
+                        {daysOfWeek.map(day => (
+                            <button type="button" key={day} onClick={() => handleDayChange(day)} className={`px-2 py-1 text-xs font-semibold rounded-full border transition-colors duration-200 ${
+                                formData.availableDays?.includes(day) 
+                                ? 'bg-blue-600 border-blue-600 text-white' 
+                                : 'bg-transparent border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-blue-500 hover:text-blue-500'
+                            }`}>
+                                {day.substring(0,3)}
+                            </button>
+                        ))}
+                    </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -93,12 +112,15 @@ const ServiceForm: React.FC<{ service: Service | null; categories: Category[]; o
 const CategoryManager: React.FC<{categories: Category[], setCategories: React.Dispatch<React.SetStateAction<Category[]>>}> = ({ categories, setCategories }) => {
     const [editingCategory, setEditingCategory] = useState<Category | null>(null);
     const [newCategoryName, setNewCategoryName] = useState("");
+    const { addToast } = useToast();
 
     const handleSave = () => {
         if (editingCategory && newCategoryName) {
             setCategories(cats => cats.map(c => c.id === editingCategory.id ? { ...c, name: newCategoryName } : c));
+            addToast("Category updated", "success");
         } else if (newCategoryName) {
             setCategories(cats => [...cats, { id: `cat_${new Date().getTime()}`, name: newCategoryName }]);
+            addToast("Category added", "success");
         }
         setEditingCategory(null);
         setNewCategoryName("");
@@ -107,15 +129,15 @@ const CategoryManager: React.FC<{categories: Category[], setCategories: React.Di
     return (
         <GlassCard>
             <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Manage Categories</h2>
-            <div className="space-y-2">
+            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                 {categories.map(cat => (
                     <div key={cat.id} className="flex justify-between items-center p-2 bg-black/5 dark:bg-white/5 rounded-lg">
                         {editingCategory?.id === cat.id ? (
-                            <input type="text" value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} className="w-full bg-transparent focus:outline-none" autoFocus />
+                            <input type="text" value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} className="w-full bg-transparent focus:outline-none" autoFocus onBlur={handleSave} onKeyDown={e => e.key === 'Enter' && handleSave()} />
                         ) : (
                             <span className="font-semibold text-gray-800 dark:text-white">{cat.name}</span>
                         )}
-                        <button onClick={() => { setEditingCategory(cat); setNewCategoryName(cat.name); }} className="text-gray-400 hover:text-blue-500">
+                        <button onClick={() => { setEditingCategory(cat); setNewCategoryName(cat.name); }} className="text-gray-400 hover:text-blue-500 ml-2">
                             <EditIcon className="w-4 h-4" />
                         </button>
                     </div>
@@ -131,20 +153,27 @@ const CategoryManager: React.FC<{categories: Category[], setCategories: React.Di
     )
 }
 
+interface ServicesPageProps {
+  services: Service[];
+  setServices: React.Dispatch<React.SetStateAction<Service[]>>;
+  categories: Category[];
+  setCategories: React.Dispatch<React.SetStateAction<Category[]>>;
+}
 
-const ServicesPage: React.FC = () => {
-  const [services, setServices] = useState<Service[]>(MOCK_SERVICES);
-  const [categories, setCategories] = useState<Category[]>(MOCK_CATEGORIES);
+const ServicesPage: React.FC<ServicesPageProps> = ({ services, setServices, categories, setCategories }) => {
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [serviceToDelete, setServiceToDelete] = useState<Service | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const { addToast } = useToast();
 
   const handleSave = (service: Service) => {
-    if (service.id) {
+    if (service.id && services.some(s => s.id === service.id)) {
         setServices(services.map(s => s.id === service.id ? service : s));
+        addToast("Service updated successfully!", "success");
     } else {
         setServices([...services, { ...service, id: `service_${new Date().getTime()}` }]);
+        addToast("Service created successfully!", "success");
     }
     setSelectedService(null);
     setIsCreating(false);
@@ -157,6 +186,7 @@ const ServicesPage: React.FC = () => {
   const confirmDelete = () => {
       if(serviceToDelete) {
           setServices(services.filter(s => s.id !== serviceToDelete.id));
+          addToast(`Service "${serviceToDelete.name}" deleted.`, "info");
           setServiceToDelete(null);
           if (selectedService?.id === serviceToDelete.id) {
             setSelectedService(null);
@@ -165,6 +195,7 @@ const ServicesPage: React.FC = () => {
   }
 
   const filteredServices = useMemo(() => {
+    if (!searchTerm) return services;
     return services.filter(s => s.name.toLowerCase().includes(searchTerm.toLowerCase()));
   }, [services, searchTerm]);
 
@@ -196,14 +227,18 @@ const ServicesPage: React.FC = () => {
         <div className="lg:col-span-1 space-y-8">
             <GlassCard>
                 <div className="space-y-6 max-h-[400px] overflow-y-auto pr-2">
-                    {Object.keys(servicesByCategory).sort().map((category) => (
+                    {Object.keys(servicesByCategory).length > 0 ? Object.keys(servicesByCategory).sort().map((category) => (
                         <div key={category}>
-                            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3 sticky top-0 bg-gray-500/5 dark:bg-white/5 backdrop-blur-sm py-1">{category}</h2>
+                            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3 sticky top-0 bg-gray-100/80 dark:bg-gray-900/50 backdrop-blur-sm py-1 -ml-6 pl-6 -mr-2 pr-2">{category}</h2>
                             <div className="space-y-3">
                                 {servicesByCategory[category].map(service => <ServiceItem key={service.id} service={service} onSelect={handleSelect} onDelete={handleDeleteRequest} />)}
                             </div>
                         </div>
-                    ))}
+                    )) : (
+                        <div className="text-center py-10">
+                            <p className="text-gray-500 dark:text-gray-400">No services found.</p>
+                        </div>
+                    )}
                 </div>
             </GlassCard>
             <CategoryManager categories={categories} setCategories={setCategories} />
@@ -213,8 +248,10 @@ const ServicesPage: React.FC = () => {
             {(selectedService || isCreating) ? (
                 <ServiceForm service={selectedService} categories={categories} onSave={handleSave} onCancel={handleCancel} />
             ) : (
-                <GlassCard className="flex items-center justify-center h-full min-h-[300px]">
-                    <p className="text-gray-500 dark:text-gray-400">Select a service to edit or add a new one.</p>
+                <GlassCard className="flex flex-col items-center justify-center h-full min-h-[300px] text-center">
+                    <ServicesIcon className="w-16 h-16 text-gray-400 dark:text-gray-500 mb-4" />
+                    <h3 className="text-xl font-bold text-gray-900 dark:text-white">Manage Your Services</h3>
+                    <p className="text-gray-500 dark:text-gray-400 mt-1">Select a service on the left to edit its details, or click "Add New" to create one.</p>
                 </GlassCard>
             )}
         </div>

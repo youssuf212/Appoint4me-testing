@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import GlassCard from './common/GlassCard';
 import { MOCK_STAFF, MOCK_SERVICES } from '../constants';
+import type { WorkingHours } from '../App';
+import { useToast } from '../contexts/ToastContext';
+
 
 const BookingPagePreview: React.FC<{ businessName: string }> = ({ businessName }) => (
     <div className="w-full max-w-sm mx-auto bg-gray-200 dark:bg-gray-800 rounded-2xl p-2 shadow-lg">
@@ -24,11 +27,17 @@ const BookingPagePreview: React.FC<{ businessName: string }> = ({ businessName }
     </div>
 );
 
-const SettingsPage: React.FC = () => {
+interface SettingsPageProps {
+    workingHours: WorkingHours;
+    setWorkingHours: (hours: WorkingHours) => void;
+}
+
+const SettingsPage: React.FC<SettingsPageProps> = ({ workingHours, setWorkingHours }) => {
     const [businessName, setBusinessName] = useState("My Awesome Business");
     const [phone, setPhone] = useState("555-123-4567");
     const [address, setAddress] = useState("123 Main St, Anytown, USA");
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const { addToast } = useToast();
     const bookingLink = `https://appoint4.me/${businessName.toLowerCase().replace(/\s/g, '-')}`;
 
     const validate = () => {
@@ -42,9 +51,30 @@ const SettingsPage: React.FC = () => {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if(validate()) {
-            // In a real app, you would save this data
-            alert("Settings saved!");
+            addToast("Settings saved successfully!", "success");
         }
+    }
+
+    // FIX: Replaced with a type-safe implementation to prevent incorrect type inference.
+    const handleWorkingHoursChange = (day: string, field: 'open' | 'close' | 'enabled', value: string | boolean) => {
+        setWorkingHours(currentHours => {
+            const dayHours = currentHours[day];
+            if (!dayHours) {
+                return currentHours;
+            }
+
+            const updatedDayHours = { ...dayHours };
+            if (field === 'enabled') {
+                updatedDayHours.enabled = value as boolean;
+            } else if (field === 'open' || field === 'close') {
+                updatedDayHours[field] = value as string;
+            }
+            
+            return {
+                ...currentHours,
+                [day]: updatedDayHours
+            };
+        });
     }
 
   return (
@@ -54,8 +84,8 @@ const SettingsPage: React.FC = () => {
         <p className="text-gray-500 dark:text-gray-400 mt-1">Manage your profile and booking preferences.</p>
       </div>
       
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-        <div className="space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="lg:col-span-2 space-y-8">
             <GlassCard>
                 <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Business Profile</h2>
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -79,6 +109,24 @@ const SettingsPage: React.FC = () => {
                 </form>
             </GlassCard>
             <GlassCard>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Working Hours</h2>
+                <div className="space-y-3">
+                    {Object.entries(workingHours).map(([day, hours]) => (
+                        <div key={day} className="grid grid-cols-4 items-center gap-4">
+                            <div className="col-span-1 flex items-center">
+                                <input type="checkbox" checked={hours.enabled} onChange={e => handleWorkingHoursChange(day, 'enabled', e.target.checked)} className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 mr-3" />
+                                <span className="font-semibold text-gray-800 dark:text-white">{day}</span>
+                            </div>
+                            <div className="col-span-3 flex items-center gap-2">
+                                <input type="time" value={hours.open} onChange={e => handleWorkingHoursChange(day, 'open', e.target.value)} disabled={!hours.enabled} className="block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-1 px-2 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 sm:text-sm disabled:opacity-50" />
+                                <span>-</span>
+                                <input type="time" value={hours.close} onChange={e => handleWorkingHoursChange(day, 'close', e.target.value)} disabled={!hours.enabled} className="block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-1 px-2 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 sm:text-sm disabled:opacity-50" />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </GlassCard>
+            <GlassCard>
                 <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Staff Management</h2>
                 <div className="space-y-3">
                     {MOCK_STAFF.map(staff => (
@@ -91,7 +139,7 @@ const SettingsPage: React.FC = () => {
             </GlassCard>
         </div>
         
-        <div className="space-y-8">
+        <div className="space-y-8 lg:col-span-1">
             <GlassCard>
                 <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Booking Page Preview</h2>
                 <BookingPagePreview businessName={businessName} />

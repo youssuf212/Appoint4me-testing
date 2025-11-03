@@ -1,8 +1,8 @@
 import React, { useState, useCallback } from 'react';
 import GlassCard from './common/GlassCard';
-import { SparklesIcon, MOCK_APPOINTMENTS, MOCK_SERVICES } from '../constants';
+import { SparklesIcon } from '../constants';
 import { generateBusinessInsights } from '../services/geminiService';
-import type { Insight } from '../types';
+import type { Insight, Appointment, Service } from '../types';
 
 const SkeletonLoader: React.FC = () => (
     <div className="space-y-4 animate-pulse">
@@ -15,7 +15,12 @@ const SkeletonLoader: React.FC = () => (
     </div>
 );
 
-const AiAssistant: React.FC = () => {
+interface AiAssistantProps {
+    appointments: Appointment[];
+    services: Service[];
+}
+
+const AiAssistant: React.FC<AiAssistantProps> = ({ appointments, services }) => {
   const [insights, setInsights] = useState<Insight[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
@@ -25,7 +30,7 @@ const AiAssistant: React.FC = () => {
     setError('');
     setInsights([]);
     try {
-      const result = await generateBusinessInsights(MOCK_APPOINTMENTS, MOCK_SERVICES);
+      const result = await generateBusinessInsights(appointments, services);
       setInsights(result);
     } catch (err) {
       setError('Failed to generate insights. Please try again.');
@@ -33,7 +38,7 @@ const AiAssistant: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [appointments, services]);
 
   return (
     <GlassCard className="flex flex-col">

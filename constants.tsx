@@ -8,30 +8,30 @@ export const MOCK_CATEGORIES: Category[] = [
 ];
 
 export const MOCK_SERVICES: Service[] = [
-  { id: '1', name: 'Business Consultation', description: '1-on-1 strategic advice session.', duration: 60, price: 150, categoryId: 'cat1' },
-  { id: '2', name: 'Design Review', description: 'Get expert feedback on your design.', duration: 30, price: 75, categoryId: 'cat2' },
-  { id: '3', name: 'Project Kick-off', description: 'Initial meeting to start a new project.', duration: 90, price: 200, categoryId: 'cat1' },
-  { id: '4', name: 'UI/UX Mockup Design', description: 'Full mockup design for one screen.', duration: 120, price: 250, categoryId: 'cat2' },
-  { id: '5', name: 'Technical Scoping', description: 'Define technical requirements.', duration: 60, price: 180, categoryId: 'cat3' },
+  { id: '1', name: 'Business Consultation', description: '1-on-1 strategic advice session.', duration: 60, price: 150, categoryId: 'cat1', availableDays: ['Monday', 'Wednesday', 'Friday'] },
+  { id: '2', name: 'Design Review', description: 'Get expert feedback on your design.', duration: 30, price: 75, categoryId: 'cat2', availableDays: ['Tuesday', 'Thursday'] },
+  { id: '3', name: 'Project Kick-off', description: 'Initial meeting to start a new project.', duration: 90, price: 200, categoryId: 'cat1', availableDays: ['Monday'] },
+  { id: '4', name: 'UI/UX Mockup Design', description: 'Full mockup design for one screen.', duration: 120, price: 250, categoryId: 'cat2', availableDays: ['Tuesday', 'Wednesday', 'Thursday'] },
+  { id: '5', name: 'Technical Scoping', description: 'Define technical requirements.', duration: 60, price: 180, categoryId: 'cat3', availableDays: ['Friday'] },
 ];
 
 const today = new Date();
 export const MOCK_APPOINTMENTS: Appointment[] = [
-  { id: 'a1', clientName: 'Alice Johnson', serviceName: 'Business Consultation', date: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 9, 0), duration: 60 },
-  { id: 'a2', clientName: 'Bob Williams', serviceName: 'Design Review', date: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 11, 30), duration: 30 },
-  { id: 'a3', clientName: 'Charlie Brown', serviceName: 'Project Kick-off', date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 14, 0), duration: 90 },
-  { id: 'a4', clientName: 'Diana Prince', serviceName: 'Business Consultation', date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2, 10, 0), duration: 60 },
-  { id: 'a5', clientName: 'Ethan Hunt', serviceName: 'UI/UX Mockup Design', date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3, 13, 0), duration: 120 },
-  { id: 'a6', clientName: 'Fiona Glenanne', serviceName: 'Technical Scoping', date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 4, 16, 0), duration: 60 },
+  { id: 'a1', clientId: 'c1', clientName: 'Alice Johnson', serviceId: '1', serviceName: 'Business Consultation', date: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 9, 0), duration: 60 },
+  { id: 'a2', clientId: 'c2', clientName: 'Bob Williams', serviceId: '2', serviceName: 'Design Review', date: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 11, 30), duration: 30 },
+  { id: 'a3', clientId: 'c3', clientName: 'Charlie Brown', serviceId: '3', serviceName: 'Project Kick-off', date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 14, 0), duration: 90 },
+  { id: 'a4', clientId: 'c4', clientName: 'Diana Prince', serviceId: '1', serviceName: 'Business Consultation', date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2, 10, 0), duration: 60 },
+  { id: 'a5', clientId: 'c5', clientName: 'Ethan Hunt', serviceId: '4', serviceName: 'UI/UX Mockup Design', date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3, 13, 0), duration: 120 },
+  { id: 'a6', clientId: 'c6', clientName: 'Fiona Glenanne', serviceId: '5', serviceName: 'Technical Scoping', date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 4, 16, 0), duration: 60 },
 ];
 
 export const MOCK_CLIENTS: Client[] = [
-    { id: 'c1', name: 'Alice Johnson', email: 'alice@example.com', joinDate: '2023-05-12', totalAppointments: 5 },
-    { id: 'c2', name: 'Bob Williams', email: 'bob@example.com', joinDate: '2023-08-20', totalAppointments: 2 },
-    { id: 'c3', name: 'Charlie Brown', email: 'charlie@example.com', joinDate: '2023-11-02', totalAppointments: 8 },
-    { id: 'c4', name: 'Diana Prince', email: 'diana@example.com', joinDate: '2024-01-15', totalAppointments: 3 },
-    { id: 'c5', name: 'Ethan Hunt', email: 'ethan@example.com', joinDate: '2024-02-28', totalAppointments: 1 },
-    { id: 'c6', name: 'Fiona Glenanne', email: 'fiona@example.com', joinDate: '2024-03-10', totalAppointments: 4 },
+    { id: 'c1', name: 'Alice Johnson', email: 'alice@example.com', joinDate: '2023-05-12', totalAppointments: 5, notes: 'Prefers morning appointments. Interested in technical services.' },
+    { id: 'c2', name: 'Bob Williams', email: 'bob@example.com', joinDate: '2023-08-20', totalAppointments: 2, notes: '' },
+    { id: 'c3', name: 'Charlie Brown', email: 'charlie@example.com', joinDate: '2023-11-02', totalAppointments: 8, notes: 'VIP client. Always pays on time.' },
+    { id: 'c4', name: 'Diana Prince', email: 'diana@example.com', joinDate: '2024-01-15', totalAppointments: 3, notes: 'New client, referred by Alice.' },
+    { id: 'c5', name: 'Ethan Hunt', email: 'ethan@example.com', joinDate: '2024-02-28', totalAppointments: 1, notes: '' },
+    { id: 'c6', name: 'Fiona Glenanne', email: 'fiona@example.com', joinDate: '2024-03-10', totalAppointments: 4, notes: 'Follow up regarding the new project scope.' },
 ];
 
 export const MOCK_STAFF: Staff[] = [
@@ -119,3 +119,6 @@ export const ApplePayLogo: React.FC<{ className?: string }> = ({ className }) =>
 export const GooglePayLogo: React.FC<{ className?: string }> = ({ className }) => ( <svg className={className} width="100" height="40" viewBox="0 0 100 40"><path d="M21.6 17.3v5.1h12.1c-.2 2.6-3.2 8.4-12.1 8.4-7.3 0-13.2-6-13.2-13.3s5.9-13.3 13.2-13.3c4.2 0 6.9 1.8 8.5 3.3l4-4C30.6 3.2 26.6 1 21.6 1 10.2 1 1 10.2 1 21.5S10.2 42 21.6 42c12.2 0 18.6-8.4 18.6-18.9 0-1.2-.1-2.4-.3-3.6H21.6zM70.8 21.5l-6-6-6 6-6-6-6 6v15h30V21.5z" fill="#fff"/></svg> );
 export const FacebookIcon: React.FC<{ className?: string }> = ({ className }) => ( <svg className={className} fill="currentColor" viewBox="0 0 24 24"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"/></svg> );
 export const InstagramIcon: React.FC<{ className?: string }> = ({ className }) => ( <svg className={className} fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.85s-.011 3.584-.069 4.85c-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07s-3.584-.012-4.85-.07c-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.85s.012-3.584.07-4.85c.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.85-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948s.014 3.667.072 4.947c.2 4.359 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072s3.667-.014 4.947-.072c4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.947s-.014-3.667-.072-4.947c-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.689-.073-4.948-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.162 6.162 6.162 6.162-2.759 6.162-6.162-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4s1.791-4 4-4 4 1.79 4 4-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44 1.441-.645 1.441-1.44-.645-1.44-1.441-1.44z"/></svg> );
+export const ExportIcon: React.FC<{ className?: string }> = ({ className }) => ( <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg> );
+export const SidebarOpenIcon: React.FC<{ className?: string }> = ({ className }) => ( <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg> );
+export const SidebarCloseIcon: React.FC<{ className?: string }> = ({ className }) => ( <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg> );

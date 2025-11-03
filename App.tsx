@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import LandingPage from './components/LandingPage';
 import Layout from './components/Layout';
 import Dashboard from './components/Dashboard';
@@ -8,14 +8,35 @@ import ClientsPage from './components/ClientsPage';
 import PaymentsPage from './components/PaymentsPage';
 import SubscribeSuccessPage from './components/SubscribeSuccessPage';
 import SubscribeCancelPage from './components/SubscribeCancelPage';
+import usePersistentState from './hooks/usePersistentState';
+import { MOCK_SERVICES, MOCK_CLIENTS, MOCK_APPOINTMENTS, MOCK_CATEGORIES, MOCK_TRANSACTIONS } from './constants';
+import type { Service, Client, Appointment, Category, Transaction } from './types';
 
 export type Page = 'dashboard' | 'services' | 'clients' | 'settings' | 'payments';
 export type Theme = 'light' | 'dark';
+export type WorkingHours = Record<string, { open: string; close: string; enabled: boolean }>;
 
 const App: React.FC = () => {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [currentPage, setCurrentPage] = useState<Page>('dashboard');
-  const [theme, setTheme] = useState<Theme>('dark');
+  const [isLoggedIn, setIsLoggedIn] = usePersistentState('isLoggedIn', false);
+  const [currentPage, setCurrentPage] = usePersistentState<Page>('currentPage', 'dashboard');
+  const [theme, setTheme] = usePersistentState<Theme>('theme', 'dark');
+  
+  // Persist all core application data
+  const [services, setServices] = usePersistentState<Service[]>('services', MOCK_SERVICES);
+  const [clients, setClients] = usePersistentState<Client[]>('clients', MOCK_CLIENTS);
+  const [appointments, setAppointments] = usePersistentState<Appointment[]>('appointments', MOCK_APPOINTMENTS.map(a => ({...a, date: new Date(a.date)})));
+  const [categories, setCategories] = usePersistentState<Category[]>('categories', MOCK_CATEGORIES);
+  const [transactions, setTransactions] = usePersistentState<Transaction[]>('transactions', MOCK_TRANSACTIONS);
+  const [workingHours, setWorkingHours] = usePersistentState<WorkingHours>('workingHours', {
+    Sunday: { open: '09:00', close: '17:00', enabled: false },
+    Monday: { open: '09:00', close: '17:00', enabled: true },
+    Tuesday: { open: '09:00', close: '17:00', enabled: true },
+    Wednesday: { open: '09:00', close: '17:00', enabled: true },
+    Thursday: { open: '09:00', close: '17:00', enabled: true },
+    Friday: { open: '09:00', close: '17:00', enabled: true },
+    Saturday: { open: '10:00', close: '15:00', enabled: false },
+  });
+
 
   useEffect(() => {
     if (theme === 'dark') {
@@ -27,29 +48,33 @@ const App: React.FC = () => {
 
   const handleLogin = useCallback(() => {
     // Clear URL params and path after successful login from subscription
-    window.history.pushState({}, '', window.location.origin);
+     try {
+        window.history.replaceState({}, '', window.location.origin);
+    } catch (e) {
+        console.warn("Could not modify browser history:", e);
+    }
     setIsLoggedIn(true);
     setCurrentPage('dashboard');
-  }, []);
+  }, [setIsLoggedIn, setCurrentPage]);
 
   const handleLogout = useCallback(() => {
     setIsLoggedIn(false);
-  }, []);
+  }, [setIsLoggedIn]);
   
   const renderPage = () => {
     switch (currentPage) {
       case 'dashboard':
-        return <Dashboard />;
+        return <Dashboard appointments={appointments} clients={clients} services={services} setAppointments={setAppointments} />;
       case 'services':
-        return <ServicesPage />;
+        return <ServicesPage services={services} setServices={setServices} categories={categories} setCategories={setCategories} />;
       case 'clients':
-        return <ClientsPage />;
+        return <ClientsPage clients={clients} setClients={setClients} appointments={appointments} />;
       case 'settings':
-        return <SettingsPage />;
+        return <SettingsPage workingHours={workingHours} setWorkingHours={setWorkingHours} />;
       case 'payments':
-        return <PaymentsPage />;
+        return <PaymentsPage transactions={transactions} />;
       default:
-        return <Dashboard />;
+        return <Dashboard appointments={appointments} clients={clients} services={services} setAppointments={setAppointments} />;
     }
   };
 

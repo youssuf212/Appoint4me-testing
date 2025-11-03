@@ -10,11 +10,14 @@ export interface Service {
   duration: number; // in minutes
   price: number;
   categoryId: string;
+  availableDays: string[]; // e.g., ['Monday', 'Tuesday']
 }
 
 export interface Appointment {
   id: string;
+  clientId: string;
   clientName: string;
+  serviceId: string;
   serviceName: string;
   date: Date;
   duration: number; // in minutes
@@ -34,6 +37,7 @@ export interface Client {
     email: string;
     joinDate: string;
     totalAppointments: number;
+    notes: string;
 }
 
 export interface Staff {
@@ -60,4 +64,10 @@ export interface Transaction {
     amount: number;
     date: string;
     status: 'Completed' | 'Pending' | 'Failed';
+}
+
+export interface ToastMessage {
+  id: number;
+  message: string;
+  type: 'success' | 'error' | 'info';
 }
