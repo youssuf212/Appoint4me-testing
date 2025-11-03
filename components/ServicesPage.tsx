@@ -1,0 +1,237 @@
+import React, { useState, useMemo } from 'react';
+import GlassCard from './common/GlassCard';
+import Modal from './common/Modal';
+// FIX: Import `CheckIcon` from constants.
+import { MOCK_SERVICES, MOCK_CATEGORIES, TrashIcon, EditIcon, PlusIcon, CheckIcon } from '../constants';
+import type { Service, Category } from '../types';
+
+const ServiceItem: React.FC<{ service: Service; onSelect: (service: Service) => void; onDelete: (service: Service) => void; }> = ({ service, onSelect, onDelete }) => (
+  <div className="p-4 bg-black/5 dark:bg-white/5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-all duration-200 group">
+    <div className="flex justify-between items-center">
+        <div onClick={() => onSelect(service)} className="cursor-pointer flex-grow">
+            <h3 className="font-bold text-gray-900 dark:text-white">{service.name}</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{service.duration} min</p>
+        </div>
+        <div className="flex items-center">
+            <p className="text-lg font-semibold text-blue-500 dark:text-blue-400 mr-4">${service.price}</p>
+            <button onClick={() => onDelete(service)} className="text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                <TrashIcon className="w-5 h-5" />
+            </button>
+        </div>
+    </div>
+  </div>
+);
+
+const ServiceForm: React.FC<{ service: Service | null; categories: Category[]; onSave: (service: Service) => void; onCancel: () => void; }> = ({ service, categories, onSave, onCancel }) => {
+    const [formData, setFormData] = useState<Partial<Service>>(service || { name: '', description: '', duration: 30, price: 50, categoryId: categories[0]?.id || '' });
+    const [errors, setErrors] = useState<Record<string, string>>({});
+
+    const validate = () => {
+        const newErrors: Record<string, string> = {};
+        if (!formData.name) newErrors.name = "Service name is required.";
+        if (!formData.duration || formData.duration <= 0) newErrors.duration = "Duration must be a positive number.";
+        if (!formData.price || formData.price < 0) newErrors.price = "Price cannot be negative.";
+        if (!formData.categoryId) newErrors.categoryId = "Category is required.";
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    }
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: name === 'duration' || name === 'price' ? parseInt(value) || 0 : value }));
+    }
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (validate()) {
+            onSave(formData as Service);
+        }
+    }
+    
+    return (
+         <GlassCard>
+             <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">{service ? 'Edit Service' : 'Add New Service'}</h2>
+             <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                    <label htmlFor="name" className="block text-sm font-medium text-gray-600 dark:text-gray-300">Service Name</label>
+                    <input type="text" name="name" id="name" value={formData.name} onChange={handleChange} className="mt-1 block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                    {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
+                </div>
+                <div>
+                    <label htmlFor="description" className="block text-sm font-medium text-gray-600 dark:text-gray-300">Description</label>
+                    <textarea name="description" id="description" value={formData.description} onChange={handleChange} rows={3} className="mt-1 block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                    <div>
+                        <label htmlFor="duration" className="block text-sm font-medium text-gray-600 dark:text-gray-300">Duration (min)</label>
+                        <input type="number" name="duration" id="duration" value={formData.duration} onChange={handleChange} className="mt-1 block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                        {errors.duration && <p className="text-red-500 text-xs mt-1">{errors.duration}</p>}
+                    </div>
+                    <div>
+                        <label htmlFor="price" className="block text-sm font-medium text-gray-600 dark:text-gray-300">Price ($)</label>
+                        <input type="number" name="price" id="price" value={formData.price} onChange={handleChange} className="mt-1 block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                        {errors.price && <p className="text-red-500 text-xs mt-1">{errors.price}</p>}
+                    </div>
+                </div>
+                <div>
+                    <label htmlFor="categoryId" className="block text-sm font-medium text-gray-600 dark:text-gray-300">Category</label>
+                    <select name="categoryId" id="categoryId" value={formData.categoryId} onChange={handleChange} className="mt-1 block w-full bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                        <option value="">Select a category</option>
+                        {categories.map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+                    </select>
+                    {errors.categoryId && <p className="text-red-500 text-xs mt-1">{errors.categoryId}</p>}
+                </div>
+                 <div className="flex justify-end space-x-3 pt-2">
+                     <button type="button" onClick={onCancel} className="bg-black/10 dark:bg-white/10 hover:bg-black/20 dark:hover:bg-white/20 text-gray-900 dark:text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">Cancel</button>
+                     <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">Save Service</button>
+                 </div>
+             </form>
+         </GlassCard>
+    )
+}
+
+const CategoryManager: React.FC<{categories: Category[], setCategories: React.Dispatch<React.SetStateAction<Category[]>>}> = ({ categories, setCategories }) => {
+    const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+    const [newCategoryName, setNewCategoryName] = useState("");
+
+    const handleSave = () => {
+        if (editingCategory && newCategoryName) {
+            setCategories(cats => cats.map(c => c.id === editingCategory.id ? { ...c, name: newCategoryName } : c));
+        } else if (newCategoryName) {
+            setCategories(cats => [...cats, { id: `cat_${new Date().getTime()}`, name: newCategoryName }]);
+        }
+        setEditingCategory(null);
+        setNewCategoryName("");
+    }
+
+    return (
+        <GlassCard>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Manage Categories</h2>
+            <div className="space-y-2">
+                {categories.map(cat => (
+                    <div key={cat.id} className="flex justify-between items-center p-2 bg-black/5 dark:bg-white/5 rounded-lg">
+                        {editingCategory?.id === cat.id ? (
+                            <input type="text" value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} className="w-full bg-transparent focus:outline-none" autoFocus />
+                        ) : (
+                            <span className="font-semibold text-gray-800 dark:text-white">{cat.name}</span>
+                        )}
+                        <button onClick={() => { setEditingCategory(cat); setNewCategoryName(cat.name); }} className="text-gray-400 hover:text-blue-500">
+                            <EditIcon className="w-4 h-4" />
+                        </button>
+                    </div>
+                ))}
+            </div>
+            <div className="mt-4 flex gap-2">
+                <input type="text" placeholder="New category name" value={editingCategory ? "" : newCategoryName} onChange={e => setNewCategoryName(e.target.value)} onFocus={() => setEditingCategory(null)} className="flex-grow bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                <button onClick={handleSave} className="bg-blue-600 hover:bg-blue-700 text-white font-semibold p-2 rounded-lg transition-all duration-300">
+                    {editingCategory ? <CheckIcon className="w-5 h-5"/> : <PlusIcon className="w-5 h-5"/>}
+                </button>
+            </div>
+        </GlassCard>
+    )
+}
+
+
+const ServicesPage: React.FC = () => {
+  const [services, setServices] = useState<Service[]>(MOCK_SERVICES);
+  const [categories, setCategories] = useState<Category[]>(MOCK_CATEGORIES);
+  const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [serviceToDelete, setServiceToDelete] = useState<Service | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const handleSave = (service: Service) => {
+    if (service.id) {
+        setServices(services.map(s => s.id === service.id ? service : s));
+    } else {
+        setServices([...services, { ...service, id: `service_${new Date().getTime()}` }]);
+    }
+    setSelectedService(null);
+    setIsCreating(false);
+  }
+  
+  const handleSelect = (service: Service) => { setSelectedService(service); setIsCreating(false); }
+  const handleAddNew = () => { setSelectedService(null); setIsCreating(true); }
+  const handleCancel = () => { setSelectedService(null); setIsCreating(false); }
+  const handleDeleteRequest = (service: Service) => { setServiceToDelete(service); }
+  const confirmDelete = () => {
+      if(serviceToDelete) {
+          setServices(services.filter(s => s.id !== serviceToDelete.id));
+          setServiceToDelete(null);
+          if (selectedService?.id === serviceToDelete.id) {
+            setSelectedService(null);
+          }
+      }
+  }
+
+  const filteredServices = useMemo(() => {
+    return services.filter(s => s.name.toLowerCase().includes(searchTerm.toLowerCase()));
+  }, [services, searchTerm]);
+
+  const servicesByCategory = useMemo(() => {
+    return filteredServices.reduce((acc, service) => {
+      const category = categories.find(c => c.id === service.categoryId)?.name || 'Uncategorized';
+      if (!acc[category]) acc[category] = [];
+      acc[category].push(service);
+      return acc;
+    }, {} as Record<string, Service[]>);
+  }, [filteredServices, categories]);
+
+  return (
+    <div className="space-y-8">
+      <div className="flex justify-between items-center gap-4 flex-wrap">
+        <div>
+            <h1 className="text-4xl font-bold text-gray-900 dark:text-white">Services</h1>
+            <p className="text-gray-500 dark:text-gray-400 mt-1">Manage your business's offerings.</p>
+        </div>
+        <div className="flex items-center gap-4">
+             <input type="text" placeholder="Search services..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-64 bg-black/10 dark:bg-white/10 border-black/20 dark:border-white/20 rounded-md shadow-sm py-2 px-3 text-gray-900 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+            <button onClick={handleAddNew} className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-all duration-300">
+                Add New
+            </button>
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-1 space-y-8">
+            <GlassCard>
+                <div className="space-y-6 max-h-[400px] overflow-y-auto pr-2">
+                    {Object.keys(servicesByCategory).sort().map((category) => (
+                        <div key={category}>
+                            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3 sticky top-0 bg-gray-500/5 dark:bg-white/5 backdrop-blur-sm py-1">{category}</h2>
+                            <div className="space-y-3">
+                                {servicesByCategory[category].map(service => <ServiceItem key={service.id} service={service} onSelect={handleSelect} onDelete={handleDeleteRequest} />)}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </GlassCard>
+            <CategoryManager categories={categories} setCategories={setCategories} />
+        </div>
+        
+        <div className="lg:col-span-2">
+            {(selectedService || isCreating) ? (
+                <ServiceForm service={selectedService} categories={categories} onSave={handleSave} onCancel={handleCancel} />
+            ) : (
+                <GlassCard className="flex items-center justify-center h-full min-h-[300px]">
+                    <p className="text-gray-500 dark:text-gray-400">Select a service to edit or add a new one.</p>
+                </GlassCard>
+            )}
+        </div>
+      </div>
+      <Modal 
+        isOpen={!!serviceToDelete} 
+        onClose={() => setServiceToDelete(null)}
+        title="Delete Service"
+      >
+        <p className="text-gray-600 dark:text-gray-300">Are you sure you want to delete "{serviceToDelete?.name}"? This action cannot be undone.</p>
+        <div className="flex justify-end space-x-3 mt-6">
+            <button type="button" onClick={() => setServiceToDelete(null)} className="bg-black/10 dark:bg-white/10 hover:bg-black/20 dark:hover:bg-white/20 text-gray-900 dark:text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">Cancel</button>
+            <button type="button" onClick={confirmDelete} className="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">Delete</button>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+export default ServicesPage;
